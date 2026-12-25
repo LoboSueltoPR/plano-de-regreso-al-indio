@@ -49,12 +49,25 @@
   }
   document.addEventListener("visibilitychange", () => programar(300));
 
+  // La clave para escribir la valida el script. Se pide una vez y queda en este navegador.
+  const GUARDADA = "plano-clave";
+  function clave() {
+    let c = "";
+    try { c = localStorage.getItem(GUARDADA) || ""; } catch (e) {}
+    if (!c) {
+      c = (window.prompt("Clave para guardar cambios en la planilla:") || "").trim();
+      try { if (c) localStorage.setItem(GUARDADA, c); } catch (e) {}
+    }
+    return c;
+  }
+
   // Escrituras de a una, en orden; la página ve el cambio al instante y la planilla lo confirma.
   function escribir(accion, col, id, datos) {
     version++; pendientes++;
     const p = cola.then(async () => {
-      const r = await fetch(URL_APP, { method: "POST", body: JSON.stringify({ accion, col, id, datos }) });
+      const r = await fetch(URL_APP, { method: "POST", body: JSON.stringify({ clave: clave(), accion, col, id, datos }) });
       const res = await r.json();
+      if (res.clave === false) try { localStorage.removeItem(GUARDADA); } catch (e) {}
       if (!res.ok) throw new Error(res.error || "La planilla no guardó el cambio");
     });
     cola = p.catch(() => {});
